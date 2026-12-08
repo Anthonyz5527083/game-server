@@ -129,7 +129,7 @@ docker compose -f deploy/docker-compose.yml --profile monitoring up -d
 
 ### kind
 
-拿 kind 在本机起了个 Kubernetes，把 gameserver 和 Redis 放进去：Deployment + Service，`/metrics` 当 startup / readiness / liveness 探针，写了 requests / limits。练手，别当成生产。MySQL 没放进去。
+拿 kind 在本机起了个 Kubernetes，把 gameserver 和 Redis 放进去：Deployment + Service，`/metrics` 当 startup / readiness / liveness 探针，写了 requests / limits。练手用，单副本。MySQL 没放进去。
 
 ```bash
 make kind-create   # 建集群

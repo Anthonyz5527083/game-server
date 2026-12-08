@@ -1,6 +1,6 @@
 # 在 kind 上跑
 
-练手用的 Kubernetes 部署，别当成生产：单副本、Redis 不落盘、没上 MySQL、没配 NetworkPolicy，token 密钥用的是仓库里那个公开的开发值。
+练手用的 Kubernetes 部署：单副本、Redis 不落盘、没上 MySQL、没配 NetworkPolicy，token 密钥用的是仓库里那个公开的开发值。
 
 清单在 [deploy/k8s/](../deploy/k8s/)，Makefile 里有 `kind-*` 几个目标。
 
