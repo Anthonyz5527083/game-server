@@ -129,28 +129,17 @@ docker compose -f deploy/docker-compose.yml --profile monitoring up -d
 
 ### kind
 
-拿 kind 在本机起了个 Kubernetes，把 gameserver 和 Redis 放进去：Deployment + Service，`/metrics` 当 startup / readiness / liveness 探针，写了 requests / limits。练手用，单副本。MySQL 没放进去。
+拿 kind 在本机起 gameserver + Redis：Deployment / Service，`/metrics` 做探针，写了 requests / limits。单副本，没上 MySQL。
 
 ```bash
-make kind-create   # 建集群
-make kind-load     # 构建镜像并 load 进 kind 节点
-make kind-up       # apply deploy/k8s/，等就绪
-make kind-down     # 删集群
+make kind-create
+make kind-load   # 必做，否则 ImagePullBackOff
+make kind-up
+make kind-down
 ```
 
-在本机 kind 上跑通了：两个 Pod 都 Ready，port-forward 出来 `/metrics` 返回 200，bot 能登录。本地镜像不 load 进节点会 ImagePullBackOff，还有 Compose 和 kind 的区别，写在 [docs/KIND.md](docs/KIND.md)。
+跑通了：Pod Ready，`/metrics` 200，bot 能登录。细节和踩坑见 [docs/KIND.md](docs/KIND.md)。
 
-### 配置
-
-| | 默认 | 说明 |
-|---|---|---|
-| `GS_TOKEN_SECRET` | 无（Makefile/compose 里有开发值） | ≥16 字节，只走环境变量 |
-| `GS_MYSQL_DSN` | 不设 | 例：`game:pass@tcp(127.0.0.1:3306)/game` |
-| `-addr` / `-admin` / `-redis` | `:7777` / `127.0.0.1:9100` / `127.0.0.1:6379` | `-admin ''` 关 admin |
-| `-idle-timeout` / `-login-timeout` / `-session-ttl` | 30s / 10s / 1m | |
-| `-log-json` / `-log-level` | text / info | |
-
-开发签 token：`./bin/tokengen -player 42`。bot 自己有密钥时会自己签，压测不用先批量 tokengen。
 
 ## 常见排障
 
