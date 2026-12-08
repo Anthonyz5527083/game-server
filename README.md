@@ -140,6 +140,17 @@ make kind-down
 
 跑通了：Pod Ready，`/metrics` 200，bot 能登录。细节和踩坑见 [docs/KIND.md](docs/KIND.md)。
 
+### 配置
+
+| | 默认 | 说明 |
+|---|---|---|
+| `GS_TOKEN_SECRET` | 无（Makefile/compose 里有开发值） | ≥16 字节，只走环境变量 |
+| `GS_MYSQL_DSN` | 不设 | 例：`game:pass@tcp(127.0.0.1:3306)/game` |
+| `-addr` / `-admin` / `-redis` | `:7777` / `127.0.0.1:9100` / `127.0.0.1:6379` | `-admin ''` 关 admin |
+| `-idle-timeout` / `-login-timeout` / `-session-ttl` | 30s / 10s / 1m | |
+| `-log-json` / `-log-level` | text / info | |
+
+开发签 token：`./bin/tokengen -player 42`。bot 自己有密钥时会自己签，压测不用先批量 tokengen。
 
 ## 常见排障
 
