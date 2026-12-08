@@ -25,6 +25,14 @@
 
 机器：i5-14600KF + WSL2。火焰图、拐点和「第一版 bot 为啥量出 11ms P99」见 [docs/BENCHMARK.md](docs/BENCHMARK.md)。spoiler：是压测工具自己的问题。
 
+### 第一版 bot 为啥量出 11ms
+
+第一版 botclient 在同一个循环里给 500 个 bot 建 ticker，结果 500 个 bot 的发送时刻全对齐了：每 50 ms 一波，500 条消息同一瞬间砸到服务端。那会儿服务端才用 0.42 核、bot 0.66 核，RTT 中位数却有 4 ms，说明时间不是花在算上，是花在排队上。
+
+按连接数扫了一遍就看出来了：相位对齐时 RTT 跟着连接数一路涨，1 条连接 600 µs p99，500 条 12.7 ms；随机相位时 500 条也才 1.26 ms。还给两边换过 `GOMAXPROCS`（2 / 4 / 20 组合），没一种能回到 0.4 ms，所以也不是调度器的锅。
+
+给每个 bot 加了随机相位，Ping p99 从 11 ms 降到 1.1–1.4 ms。真实玩家不会同一瞬间一起发包，压测 bot 也不该。
+
 ## 结构
 
 ```mermaid
@@ -130,6 +138,15 @@ docker compose -f deploy/docker-compose.yml --profile monitoring up -d
 | `-log-json` / `-log-level` | text / info | |
 
 开发签 token：`./bin/tokengen -player 42`。bot 自己有密钥时会自己签，压测不用先批量 tokengen。
+
+## 常见排障
+
+压测数字看着不对，先别怀疑服务端，这几个坑我都踩过：
+
+- **宿主机打 `127.0.0.1` 延迟偏高（大概 3 倍）**：WSL2 开了 mirrored 的话，发往 127.0.0.1 的 TCP 会被策略路由从 `loopback0` 绕到 Windows 再回来，`ip route get 127.0.0.1` 能看到。对照组：换二进制、把进程放进 `--network host` 容器都没区别，差别只跟着网络命名空间走。想要真 loopback，用 `make bench-compose` 把 bot 放进容器，或者让宿主机 bot 直连容器 IP。详见 BENCHMARK B6.2。
+- **从宿主机走映射端口压测**：中间多一个 docker-proxy，p99 1.6–2.1 ms，它自己还吃 1.1–1.25 核，比游戏服还多（D27）。
+- **RTT p99 好几毫秒，但 CPU 很闲**：看看 bot 是不是相位对齐了，同一瞬间一波突发，量到的主要是排队时间（上面「第一版 bot 为啥量出 11ms」）。
+- **连接数加到 4000 左右连不上**：宿主机本地端口范围只有 4096 个，报 `connect: cannot assign requested address`。容器里本地端口有 28k 个，所以上万连接的拐点是在容器里测的。
 
 ## 协议
 
