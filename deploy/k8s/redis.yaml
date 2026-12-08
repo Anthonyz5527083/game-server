@@ -1,0 +1,53 @@
+# 集群里的 Redis:一个 Deployment + 一个叫 redis 的 ClusterIP Service。
+# 没挂持久卷:Redis 里只有登录会话和房间镜像,Pod 重建丢了就重新登录,练手够用。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: game-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.4-alpine # 和 deploy/docker-compose.yml 同一个版本
+          imagePullPolicy: IfNotPresent
+          args: ["--save", ""] # 不落盘
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: game-server
+spec:
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

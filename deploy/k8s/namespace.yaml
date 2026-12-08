@@ -1,0 +1,5 @@
+# 单独一个 namespace,删的时候 kubectl delete ns game-server 一把清掉。
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: game-server

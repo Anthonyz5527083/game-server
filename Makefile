@@ -8,7 +8,8 @@ export GS_TOKEN_SECRET
 
 COMPOSE := docker compose -f deploy/docker-compose.yml
 
-.PHONY: all build run bot watch bench bench-compose redis up down down-v logs test test-mysql vet fmt proto tidy clean
+.PHONY: all build run bot watch bench bench-compose redis up down down-v logs test test-mysql vet fmt proto tidy clean \
+	kind-create kind-load kind-up kind-status kind-down
 
 all: build
 
@@ -82,3 +83,37 @@ tidy:
 
 clean:
 	rm -rf $(BIN)
+
+# ---- kind(本地 Kubernetes,练手用)----
+# 说明和踩过的坑见 docs/KIND.md。
+KIND_CLUSTER ?= game-server
+KIND_NS      := game-server
+K8S          := deploy/k8s
+IMAGE        := game-server:dev
+REDIS_IMAGE  := redis:7.4-alpine
+
+## kind-create: 建一个叫 game-server 的 kind 集群(已经有就跳过)
+kind-create:
+	@kind get clusters | grep -qx $(KIND_CLUSTER) || kind create cluster --name $(KIND_CLUSTER)
+	kubectl config use-context kind-$(KIND_CLUSTER)
+
+## kind-load: 构建 gameserver 镜像,和 Redis 镜像一起 load 进 kind 节点(节点看不到宿主机 Docker 里的镜像)
+kind-load:
+	docker build -t $(IMAGE) .
+	docker pull $(REDIS_IMAGE)
+	kind load docker-image --name $(KIND_CLUSTER) $(IMAGE) $(REDIS_IMAGE)
+
+## kind-up: 应用 deploy/k8s 下的清单,等 Redis 和 gameserver 都就绪
+kind-up:
+	kubectl apply -f $(K8S)/namespace.yaml
+	kubectl apply -f $(K8S)/
+	kubectl -n $(KIND_NS) rollout status deploy/redis --timeout=120s
+	kubectl -n $(KIND_NS) rollout status deploy/gameserver --timeout=120s
+
+## kind-status: 看 Pod / Service
+kind-status:
+	kubectl -n $(KIND_NS) get pods,svc -o wide
+
+## kind-down: 删掉整个 kind 集群
+kind-down:
+	kind delete cluster --name $(KIND_CLUSTER)

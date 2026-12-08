@@ -1,0 +1,104 @@
+# gameserver:Deployment + 一个 Service(game 7777 / admin 9100 两个端口)。
+# 镜像 game-server:dev 是本地 docker build 出来的,kind 节点看不到宿主机的 Docker 镜像,
+# 要先 kind load docker-image 进去(make kind-load)。没 load 会 ImagePullBackOff。
+# 没配 MySQL(GS_MYSQL_DSN):不查账号表、不记战绩,登录只看 token + Redis 会话。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gameserver
+  namespace: game-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gameserver
+  template:
+    metadata:
+      labels:
+        app: gameserver
+    spec:
+      # docker stop 默认给 10 秒,compose 里 stop_grace_period 也是 10s,这里对齐。
+      # SIGTERM 后 gameserver 关 listener、关连接、删会话再退出(D5b)。
+      terminationGracePeriodSeconds: 10
+      containers:
+        - name: gameserver
+          image: game-server:dev
+          imagePullPolicy: IfNotPresent
+          # 用 args 不用 command:k8s 的 command 会整个替换镜像的 ENTRYPOINT(/usr/local/bin/gameserver),
+          # args 才是接在 ENTRYPOINT 后面的参数,对应 compose 里的 command。
+          args:
+            - -addr=$(GAME_ADDR)
+            - -redis=$(REDIS_ADDR)
+            - -admin=$(ADMIN_ADDR)
+            - -log-json
+          env:
+            - name: REDIS_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: gameserver-config
+                  key: REDIS_ADDR
+            - name: GAME_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: gameserver-config
+                  key: GAME_ADDR
+            - name: ADMIN_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: gameserver-config
+                  key: ADMIN_ADDR
+            - name: GS_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: gameserver-secret
+                  key: GS_TOKEN_SECRET
+          ports:
+            - name: game
+              containerPort: 7777
+            - name: admin
+              containerPort: 9100
+          # 没有专门的 /healthz(访问它是 404)。admin 上的 /metrics 不用鉴权,返回 200,拿来当探针。
+          # 探针不查 Redis:Redis 挂了 gameserver 不退出,登录回 UNAVAILABLE,Redis 回来自动恢复。
+          # 要是把 Redis 算进 readiness,Redis 一抖游戏端口也跟着从 Service 里摘掉,反而更糟。
+          startupProbe:
+            httpGet:
+              path: /metrics
+              port: admin
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: admin
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: admin
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gameserver
+  namespace: game-server
+spec:
+  selector:
+    app: gameserver
+  ports:
+    - name: game
+      port: 7777
+      targetPort: game
+    - name: admin
+      port: 9100
+      targetPort: admin

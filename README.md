@@ -127,6 +127,19 @@ docker compose -f deploy/docker-compose.yml --profile monitoring up -d
 
 浏览器开 `127.0.0.1:9090`，大概 5 秒刮一次。
 
+### kind
+
+拿 kind 在本机起了个 Kubernetes，把 gameserver 和 Redis 放进去：Deployment + Service，`/metrics` 当 startup / readiness / liveness 探针，写了 requests / limits。练手，别当成生产。MySQL 没放进去。
+
+```bash
+make kind-create   # 建集群
+make kind-load     # 构建镜像并 load 进 kind 节点
+make kind-up       # apply deploy/k8s/，等就绪
+make kind-down     # 删集群
+```
+
+在本机 kind 上跑通了：两个 Pod 都 Ready，port-forward 出来 `/metrics` 返回 200，bot 能登录。本地镜像不 load 进节点会 ImagePullBackOff，还有 Compose 和 kind 的区别，写在 [docs/KIND.md](docs/KIND.md)。
+
 ### 配置
 
 | | 默认 | 说明 |
@@ -175,5 +188,5 @@ internal/sim/       移动，纯函数
 internal/storage/   Redis + MySQL
 internal/metrics/
 deploy/
-docs/               ARCHITECTURE / DECISIONS / BENCHMARK
+docs/               ARCHITECTURE / DECISIONS / BENCHMARK / KIND
 ```
