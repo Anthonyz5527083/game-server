@@ -60,17 +60,35 @@ curl -s 127.0.0.1:9100/metrics | grep ^gameserver_
 
 ```mermaid
 flowchart LR
-  bot[botclient] -- "TCP · 长度前缀 + protobuf" --> gw
-  subgraph gameserver
-    gw["gateway<br/>编解码 · 读写 goroutine · 心跳"] --> lobby["lobby<br/>登录 · 消息路由"]
-    lobby --> room["room<br/>房间 · 匹配 · 广播<br/>每房间 20Hz tick"]
-    room --> sim["sim<br/>移动计算"]
+  bot["<b>botclient</b><br/>[外部系统]<br/>测试客户端<br/>冒烟 · 看快照 · 压测"]
+
+  subgraph gs["gameserver [系统]"]
+    direction LR
+    gw["<b>gateway</b><br/>[组件: Go]<br/>TCP 编解码<br/>每连接读写 goroutine<br/>心跳"]
+    lobby["<b>lobby</b><br/>[组件: Go]<br/>登录 · 消息路由"]
+    room["<b>room</b><br/>[组件: Go]<br/>房间 · 匹配 · 广播<br/>每房间 20Hz tick"]
+    sim["<b>sim</b><br/>[组件: Go]<br/>移动计算<br/>（纯函数）"]
+    gw -- "消息交给大厅<br/>[Handler 回调]" --> lobby
+    lobby -- "房间消息" --> room
+    room -- "推进移动" --> sim
   end
-  lobby -- 会话 --> redis[(Redis)]
-  room -- 房间镜像 --> redis
-  lobby -- 账号 --> mysql[(MySQL)]
-  room -- 战绩 --> mysql
-  gameserver -. "/metrics · pprof" .-> prom[Prometheus]
+
+  redis[("<b>Redis</b><br/>[容器: Redis]<br/>会话 · 房间镜像")]
+  mysql[("<b>MySQL</b><br/>[容器: MySQL]<br/>账号 · 战绩<br/>（可选）")]
+  prom["<b>Prometheus</b><br/>[外部系统]<br/>每 5 秒抓一次<br/>/metrics"]
+
+  bot -- "连接<br/>[TCP · 长度前缀 + protobuf]" --> gs
+  gs -- "lobby：会话" --> redis
+  gs -- "room：房间镜像" --> redis
+  gs -- "lobby：账号" --> mysql
+  gs -- "room：战绩" --> mysql
+  prom -. "抓取 /metrics" .-> gs
+
+  classDef sys fill:#1168bd,stroke:#0b4884,color:#ffffff
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
+  class gw,lobby,room,sim,redis,mysql sys
+  class bot,prom ext
+  style gs fill:#fafafa,stroke:#8a8a8a,stroke-dasharray:6 4
 ```
 
 - **gateway**：长度前缀切帧，每条连接两个 goroutine（一读一写）。发送队列满了直接踢。有心跳和 idle 超时。
