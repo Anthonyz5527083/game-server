@@ -117,3 +117,14 @@ kind-status:
 ## kind-down: 删掉整个 kind 集群
 kind-down:
 	kind delete cluster --name $(KIND_CLUSTER)
+
+.PHONY: orbit orbit-check
+orbit:
+	go build -trimpath -o $(BIN)/orbit ./cmd/orbit
+orbit-check: orbit
+	$(BIN)/orbit verify examples/orbit/fixture.json
+	$(BIN)/orbit verify cmd/orbit/samples/compat.json
+	$(BIN)/orbit verify cmd/orbit/samples/guard.json
+	$(BIN)/orbit verify examples/orbit/duel-XYMVEY7MEE.json
+	$(BIN)/orbit compare examples/orbit/fixture.json 500
+	@code=0; $(BIN)/orbit compare examples/orbit/fixture.json 550 || code=$$?; test $$code -eq 3

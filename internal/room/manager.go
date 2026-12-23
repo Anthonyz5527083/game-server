@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Anthonyz5527083/game-server/internal/flight"
 	"github.com/Anthonyz5527083/game-server/internal/gateway"
 	"github.com/Anthonyz5527083/game-server/internal/metrics"
 	"github.com/Anthonyz5527083/game-server/internal/pb"
@@ -38,7 +39,9 @@ type Info struct {
 
 // Config 配置 Manager。
 type Config struct {
-	Capacity int // 房间人数上限
+	GuardSeq bool           // Discard stale movement sequence numbers in this membership.
+	Flight   *flight.Writer // Optional, remains disabled unless explicitly configured.
+	Capacity int            // 房间人数上限
 	// TickInterval 是每个房间的 tick 间隔,20Hz 就是 50ms。
 	// 0 表示不起 tick 循环:只测成员关系和事件广播的单元测试用。
 	TickInterval time.Duration
@@ -58,6 +61,8 @@ type Config struct {
 // 锁顺序:Manager.mu → room.mu → 网关。room.members 的写要同时持有两把锁,读持有任意一把就够:
 // 进出房间(持 Manager.mu)和 tick(持 room.mu)都能安全地读成员列表。
 type Manager struct {
+	guard    bool
+	flight   *flight.Writer
 	capacity int
 	interval time.Duration
 	log      *slog.Logger
@@ -76,8 +81,10 @@ type Manager struct {
 }
 
 type room struct {
-	id   uint32
-	stop chan struct{} // 房间销毁时 close,tick goroutine 看到就退出;不起 tick 时为 nil
+	seen  map[uint64]uint32
+	trace *flight.Session
+	id    uint32
+	stop  chan struct{} // 房间销毁时 close,tick goroutine 看到就退出;不起 tick 时为 nil
 
 	// 对局记录用,由 Manager.mu 保护
 	created time.Time
@@ -100,6 +107,7 @@ func NewManager(cfg Config) *Manager {
 		log = slog.Default()
 	}
 	m := &Manager{
+		flight: cfg.Flight, guard: cfg.GuardSeq,
 		capacity: cfg.Capacity,
 		interval: cfg.TickInterval,
 		log:      log,
@@ -182,6 +190,8 @@ func (m *Manager) Leave(playerID uint64) (Info, error) {
 	defer r.mu.Unlock()
 	r.members = slices.DeleteFunc(r.members, func(mb member) bool { return mb.playerID == playerID })
 	r.world.Remove(playerID)
+	delete(r.seen, playerID)
+	r.trace.Leave(playerID)
 	info := m.infoLocked(r)
 	if len(r.members) == 0 {
 		delete(m.rooms, r.id)
@@ -190,6 +200,7 @@ func (m *Manager) Leave(playerID uint64) (Info, error) {
 		}
 		m.log.Info("room closed", "room", r.id, "ticks", r.world.Tick())
 		m.recordLocked(r)
+		r.trace.Finish()
 		return info, nil
 	}
 	m.broadcastLocked(r, pb.RoomEvent_LEFT, playerID, info)
@@ -209,7 +220,20 @@ func (m *Manager) Input(playerID uint64, in sim.Input) error {
 		return ErrNotInRoom
 	}
 	r.mu.Lock()
+	if m.guard {
+		if old, seen := r.seen[playerID]; seen && !flight.Newer(in.Seq, old) {
+			r.trace.Move(playerID, in)
+			r.mu.Unlock()
+			return nil
+		}
+	}
 	ok = r.world.SetInput(playerID, in)
+	if ok {
+		if m.guard {
+			r.seen[playerID] = in.Seq
+		}
+		r.trace.Move(playerID, in)
+	}
 	r.mu.Unlock()
 	if !ok {
 		return ErrNotInRoom
@@ -229,6 +253,9 @@ func (m *Manager) Count() int {
 func (m *Manager) Close() {
 	m.mu.Lock()
 	for id, r := range m.rooms {
+		r.mu.Lock()
+		r.trace.Finish()
+		r.mu.Unlock()
 		if r.stop != nil {
 			close(r.stop)
 		}
@@ -266,6 +293,13 @@ func (m *Manager) Rooms() []Info {
 func (m *Manager) newRoomLocked() *room {
 	m.nextID++
 	r := &room{id: m.nextID, created: time.Now()}
+	if m.interval > 0 {
+		r.trace = m.flight.Start(m.interval)
+		r.trace.SetGuard(m.guard)
+	}
+	if m.guard {
+		r.seen = make(map[uint64]uint32)
+	}
 	m.rooms[r.id] = r
 	if m.interval > 0 {
 		r.stop = make(chan struct{})
@@ -285,6 +319,7 @@ func (m *Manager) addLocked(r *room, playerID uint64, conn Sender) {
 	defer r.mu.Unlock()
 	r.members = append(r.members, member{playerID: playerID, conn: conn})
 	r.world.Add(playerID)
+	r.trace.Join(playerID)
 	if !slices.Contains(r.players, playerID) {
 		r.players = append(r.players, playerID)
 	}

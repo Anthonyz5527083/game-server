@@ -54,6 +54,7 @@ func (m *Manager) tick(r *room, dt float64) time.Duration {
 		return time.Since(begin)
 	}
 	r.world.Advance(dt)
+	r.trace.Step(&r.world)
 	env := snapshotEnvelope(r)
 	frame, err := gateway.Marshal(env)
 	if err != nil {

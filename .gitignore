@@ -19,3 +19,10 @@
 .vscode/
 .idea/
 *.swp
+
+# Orbit local recordings
+/cases/
+/traces/
+/Orbit.exe
+/orbit
+*.part

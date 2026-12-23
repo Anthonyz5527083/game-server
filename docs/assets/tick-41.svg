@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="362" viewBox="0 0 1120 362" role="img" aria-labelledby="title desc">
+  <title id="title">Orbit · DEMO-41</title>
+  <desc id="desc">At tick 41, P1 stops 1.236 units from the target. With a 550 ms timeout, P1 advances to 0.986 and scores. The pickup radius is 1.12.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse" x="15" y="12">
+      <path d="M0 32V0H32" fill="none" stroke="#213137" stroke-width="1.5"/>
+    </pattern>
+    <radialGradient id="zone">
+      <stop stop-color="#2b322e"/><stop offset=".8" stop-color="#252c29"/><stop offset="1" stop-color="#34332b"/>
+    </radialGradient>
+  </defs>
+  <rect width="1120" height="362" rx="18" fill="#10171c"/>
+  <rect x="12" y="12" width="522" height="338" rx="12" fill="url(#grid)"/>
+  <path d="M545 22v318" stroke="#2d4145"/>
+  <!-- DEMO-41, 125 pixels per unit, relative to Target [54, 51.7]. -->
+  <circle cx="191" cy="188" r="140" fill="url(#zone)" stroke="#efc873" stroke-width="2.5" stroke-dasharray="7 6"/>
+  <path d="M191 188H51" stroke="#bca05b" stroke-width="1.6"/>
+  <circle cx="191" cy="188" r="16" fill="#ffce68" opacity=".17"/>
+  <path d="M191 176l12 12-12 12-12-12z" fill="#ffce68"/>
+  <path d="M191 188L490 103.3" stroke="#b2bdc2" opacity=".68" stroke-width="2" stroke-dasharray="5 6"/>
+  <path d="M490 103.3L339.7 145.9" stroke="#c1f67c" stroke-width="3" opacity=".6"/>
+  <g fill="#c1f67c">
+    <circle cx="490" cy="103.3" r="4" opacity=".35"/><circle cx="459.9" cy="111.8" r="4" opacity=".5"/>
+    <circle cx="429.9" cy="120.3" r="4" opacity=".65"/><circle cx="399.8" cy="128.8" r="4" opacity=".8"/>
+    <circle cx="369.7" cy="137.4" r="4"/>
+  </g>
+  <g fill="none" stroke-width="1.8">
+    <path d="M340 146V79h28" stroke="#c1f67c"/>
+    <path d="M310 154v106h58" stroke="#75ceff"/>
+    <circle cx="339.7" cy="145.9" r="13" stroke="#c1f67c" fill="#182225"/>
+    <circle cx="339.7" cy="145.9" r="7" fill="#c1f67c"/>
+    <circle cx="309.6" cy="154.4" r="11" fill="#183344" stroke="#75ceff" stroke-dasharray="4 3" stroke-width="2.5"/>
+  </g>
+  <g font-family="Segoe UI,Helvetica,Arial,sans-serif" font-weight="600" font-size="22">
+    <text x="84" y="173" fill="#ffdc92">1.12</text>
+    <text x="191" y="235" fill="#ffdc92" text-anchor="middle" font-size="19" letter-spacing="2">TARGET</text>
+    <text x="380" y="85" fill="#c1f67c">500 ms</text>
+    <text x="380" y="267" fill="#8fd6ff">550 ms</text>
+    <text x="584" y="66" fill="#f4f7f6" font-size="34" font-weight="700">Tick 41</text>
+    <text x="1074" y="64" fill="#adc0c7" font-size="19" letter-spacing="2" text-anchor="end">P1  /  2.050 s</text>
+    <g fill="#9db0b9" font-size="17" letter-spacing="2">
+      <text x="586" y="119">TIMEOUT</text>
+      <text x="790" y="119" text-anchor="middle">DISTANCE</text>
+      <text x="1074" y="119" text-anchor="end">SCORE</text>
+    </g>
+    <path d="M584 134H1076M584 207H1076M584 280H1076" stroke="#2f4048"/>
+    <g fill="#c1f67c" font-size="26">
+      <circle cx="595" cy="171" r="6"/>
+      <text x="618" y="180">500 ms</text><text x="790" y="180" text-anchor="middle">1.236</text>
+      <text x="1074" y="180" text-anchor="end">0 – 0</text>
+    </g>
+    <g fill="#8fd6ff" font-size="26">
+      <circle cx="595" cy="244" r="7" stroke="#75ceff" stroke-width="2" fill="none" stroke-dasharray="4 2"/>
+      <text x="618" y="253">550 ms</text><text x="790" y="253" text-anchor="middle">0.986</text>
+      <text x="1074" y="253" text-anchor="end">1 – 0</text>
+    </g>
+    <text x="586" y="324" fill="#adc0c7" font-size="19">Last input  #31</text>
+    <text x="1074" y="324" fill="#adc0c7" font-size="19" text-anchor="end">Input age  500 ms</text>
+  </g>
+</svg>

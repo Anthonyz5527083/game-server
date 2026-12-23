@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Orbit · 对局复盘</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="4" />
+            <ellipse
+              cx="20"
+              cy="20"
+              rx="21"
+              ry="6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              transform="rotate(-34 20 20)"
+            />
+            <circle cx="32" cy="9" r="3.5" stroke="#101317" stroke-width="1.7" fill="#e3ffaa" /></svg
+          >Orbit
+        </div>
+        <nav id="nav">
+          <button id="inspect" class="selected">对局复盘</button><button id="lobby">实时对战</button
+          ><button id="history">本机战报</button>
+        </nav>
+        <div class="right" id="identity"></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="notice" role="alert" hidden></div>
+      <div id="review">
+        <div class="heading">
+          <div>
+            <div class="eyebrow" id="meta"></div>
+            <h1 id="headline"></h1>
+          </div>
+          <div class="tools">
+            <button id="reset">判分样例</button><button id="tcp">TCP 样例</button
+            ><button id="open">导入记录</button
+            ><input hidden type="file" id="file" accept=".json,application/json" /><button id="json">
+              导出 JSON</button
+            ><button class="primary" id="share">保存离线报告 ↓</button>
+          </div>
+        </div>
+        <div class="board">
+          <section class="field">
+            <div class="bar">
+              <div class="row">
+                <span id="matchtag" class="mono"></span><span class="little" id="stamp"></span>
+              </div>
+              <div class="row">
+                <button id="zoom">全场</button><button id="compare">比较停步时限</button>
+              </div>
+            </div>
+            <div class="arena">
+              <canvas id="map" aria-label="服务端实际位置和判定半径"></canvas>
+              <div class="caption" id="caption"></div>
+            </div>
+            <div class="scrub">
+              <div id="markers"></div>
+              <input type="range" min="1" max="1" value="1" id="range" aria-label="复盘帧" />
+              <div class="transport">
+                <div class="row">
+                  <button id="back" aria-label="上一帧">◀│</button
+                  ><button class="play" id="play">▶ 播放</button
+                  ><button id="forward" aria-label="下一帧">│▶</button><button id="speed">1×</button>
+                </div>
+                <button id="next">下个事件 →</button><span class="mono" id="counter"></span>
+              </div>
+            </div>
+          </section>
+          <aside id="verdict"></aside>
+        </div>
+        <div class="bottom">
+          <section class="events">
+            <div class="sub">
+              <h2>关键事件</h2>
+              <span class="little" id="eventCount"></span>
+            </div>
+            <div id="rail"></div>
+          </section>
+          <section class="evidence">
+            <div class="sub">
+              <h2>输入记录</h2>
+              <span class="little">按服务端接收顺序</span>
+            </div>
+            <div id="inputs"></div>
+          </section>
+        </div>
+        <div class="foot" id="foot"></div>
+      </div>
+      <div id="library" hidden>
+        <div class="heading">
+          <div>
+            <div class="eyebrow">ARCHIVE / LOCAL</div>
+            <h1>本机战报</h1>
+          </div>
+          <button id="reload">刷新列表</button>
+        </div>
+        <p>本机最多保存 64 份双人对局。空间满时保留已有记录，新对局可手动导出。</p>
+        <section id="items"></section>
+      </div>
+      <div id="match" hidden>
+        <div class="heading">
+          <div>
+            <div class="eyebrow">PLAYTEST / 20 HZ</div>
+            <h1 id="gameTitle">抢占光点</h1>
+          </div>
+          <div class="tools" id="setup">
+            <button id="join" hidden>加入</button
+            ><button id="bot" class="primary">与机器人对战</button
+            ><button id="create">开双人房</button>
+          </div>
+          <div class="tools" id="actions" hidden>
+            <a id="invite" target="_blank" rel="noopener">在新标签页加入 ↗</a
+            ><button id="gap">暂停发送 3 秒</button><button id="leave">退出本局</button>
+          </div>
+        </div>
+        <section class="field">
+          <div class="bar"><b id="liveScore"></b><span id="liveState" class="mono"></span></div>
+          <canvas id="game" aria-label="点选位置或用方向键移动"></canvas>
+          <div class="bar" id="help"></div>
+        </section>
+        <p>
+          点击目标位置，或按 WASD / 方向键移动。进入黄色圆圈得 1 分，同帧进入各得 1 分。先得 5
+          分获胜，30 秒后按比分结算。停发输入 500 ms 刹停，10 秒超时判负。
+        </p>
+      </div>
+    </main>
+    <script>
+      const local=/*LIVE*/false, initial=/*DATA*/null, samples=/*SAMPLES*/null;
+    </script>
+    <script>
+      /*JS*/
+    </script>
+  </body>
+</html>

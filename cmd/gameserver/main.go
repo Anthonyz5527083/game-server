@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/Anthonyz5527083/game-server/internal/auth"
+	"github.com/Anthonyz5527083/game-server/internal/flight"
 	"github.com/Anthonyz5527083/game-server/internal/gateway"
 	"github.com/Anthonyz5527083/game-server/internal/lobby"
 	"github.com/Anthonyz5527083/game-server/internal/metrics"
@@ -33,12 +34,16 @@ const (
 )
 
 type config struct {
+	traceDir                         string
+	guard                            bool
 	addr, redisAddr, adminAddr, node string
 	idle, loginTimeout, sessionTTL   time.Duration
 }
 
 func main() {
 	var cfg config
+	flag.BoolVar(&cfg.guard, "guard-seq", false, "启用按席位递增的移动序号检查，协议兼容模式默认关闭")
+	flag.StringVar(&cfg.traceDir, "trace-dir", "", "可选的本地房间录制目录（默认关闭）")
 	flag.StringVar(&cfg.addr, "addr", ":7777", "TCP 监听地址")
 	flag.StringVar(&cfg.redisAddr, "redis", "127.0.0.1:6379", "Redis 地址")
 	flag.StringVar(&cfg.adminAddr, "admin", "127.0.0.1:9100", "admin HTTP 地址(/metrics、/debug/pprof/);空字符串表示不开。不要对外暴露")
@@ -96,7 +101,16 @@ func run(logger *slog.Logger, cfg config) error {
 		logger.Warn("GS_MYSQL_DSN not set: accounts are not checked and match records are not saved")
 	}
 
+	var writer *flight.Writer
+	if cfg.traceDir != "" {
+		writer, err = flight.New(cfg.traceDir)
+		if err != nil {
+			return fmt.Errorf("trace-dir: %w", err)
+		}
+		defer writer.Close()
+	}
 	rooms := room.NewManager(room.Config{
+		Flight: writer, GuardSeq: cfg.guard,
 		Capacity:      roomCapacity,
 		TickInterval:  tickInterval,
 		RecordMatches: records != nil,
